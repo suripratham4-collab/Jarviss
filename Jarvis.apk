@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jarvis AI - Nexus Final</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0e0e10;
+            --sidebar-bg: #171719;
+            --accent: #4e97ff;
+            --text: #e3e3e3;
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        * { box-sizing: border-box; transition: all 0.2s ease; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--bg-dark); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+        /* Mobile Sidebar Logic */
+        .sidebar {
+            width: 280px; background: var(--sidebar-bg); padding: 20px; display: flex; flex-direction: column;
+            border-right: 1px solid #2d2d2d; position: fixed; height: 100%; z-index: 1000;
+        }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); width: 260px; }
+            .sidebar.active { transform: translateX(0); }
+            .main-content { margin-left: 0 !important; }
+        }
+
+        .main-content { flex-grow: 1; margin-left: 280px; display: flex; flex-direction: column; width: 100%; position: relative; }
+
+        /* Header */
+        .header { padding: 15px 25px; display: flex; justify-content: space-between; align-items: center; background: rgba(14,14,16,0.8); backdrop-filter: blur(10px); border-bottom: 1px solid #2d2d2d; }
+        .menu-toggle { display: none; font-size: 20px; cursor: pointer; }
+        @media (max-width: 768px) { .menu-toggle { display: block; } }
+
+        /* Chat Window */
+        #chatBox { flex-grow: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 15px; }
+        .msg { max-width: 85%; padding: 12px 18px; border-radius: 18px; line-height: 1.5; font-size: 15px; }
+        .user-msg { align-self: flex-end; background: var(--accent); color: white; border-bottom-right-radius: 2px; }
+        .jarvis-msg { align-self: flex-start; background: #202123; border: 1px solid #333; border-bottom-left-radius: 2px; }
+
+        /* Settings Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 2000; justify-content: center; align-items: center; padding: 20px; }
+        .modal-content { background: #1e1f20; width: 100%; max-width: 400px; padding: 25px; border-radius: 20px; border: 1px solid #444; }
+        input, select { width: 100%; padding: 12px; margin: 10px 0; background: #000; border: 1px solid #444; color: white; border-radius: 10px; }
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; margin-top: 10px; }
+        .btn-blue { background: var(--accent); color: white; }
+
+        /* Input Bar */
+        .input-area { padding: 20px; background: var(--bg-dark); }
+        .input-box { background: #202123; border: 1px solid #444; border-radius: 30px; display: flex; align-items: center; padding: 5px 20px; max-width: 800px; margin: 0 auto; }
+        .input-box input { border: none; background: transparent; flex: 1; padding: 12px; outline: none; margin: 0; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar" id="sidebar">
+        <h2 style="color:var(--accent); letter-spacing: 2px;">JARVIS</h2>
+        <button class="btn btn-blue" onclick="newChat()"><i class="fas fa-plus"></i> New Chat</button>
+        
+        <div style="margin-top:20px; flex-grow:1; overflow-y:auto;" id="historyList">
+            </div>
+
+        <button class="btn" style="background:#2d2d2d; color:white;" onclick="openSettings()">
+            <i class="fas fa-cog"></i> Settings
+        </button>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <i class="fas fa-bars menu-toggle" onclick="toggleSidebar()"></i>
+            <div style="background:#202123; padding:5px 15px; border-radius:20px; border:1px solid #444;">
+                <select id="modeSelect" style="width:auto; margin:0; padding:2px; border:none; font-size:12px;">
+                    <option value="jarvis">Jarvis Standard</option>
+                    <option value="fast">Jarvis Fast ⚡</option>
+                    <option value="cyber">Cyber Security 🛡️</option>
+                    <option value="pro">Jarvis Professional</option>
+                </select>
+            </div>
+            <i class="fas fa-user-circle fa-lg"></i>
+        </div>
+
+        <div id="chatBox">
+            <div style="text-align:center; margin-top:100px; opacity:0.5;">
+                <h1>Jarvis AI</h1>
+                <p>Unrestricted Coding & Media Assistant</p>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-box">
+                <input type="text" id="userInput" placeholder="Type a message...">
+                <i class="fas fa-microphone" style="cursor:pointer; padding:10px;" onclick="startMic()"></i>
+                <i class="fas fa-paper-plane" style="color:var(--accent); cursor:pointer; padding:10px;" onclick="processInput()"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <h3 style="margin-top:0;">System Control</h3>
+            <label>API Key</label>
+            <input type="password" id="apiKey" placeholder="Paste your API key here...">
+            
+            <label>Account</label>
+            <button class="btn" style="background:#444; color:white;" onclick="alert('Redirecting to Sign In...')">Sign In with Google</button>
+            
+            <button class="btn btn-blue" onclick="saveSettings()">Save Configuration</button>
+            <button class="btn" style="background:transparent; color:gray;" onclick="closeSettings()">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        let history = JSON.parse(localStorage.getItem('jarvis_chats')) || [];
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+        function openSettings() { document.getElementById('settingsModal').style.display = 'flex'; }
+        function closeSettings() { document.getElementById('settingsModal').style.display = 'none'; }
+
+        function saveSettings() {
+            const key = document.getElementById('apiKey').value;
+            localStorage.setItem('jarvis_api', key);
+            alert("Settings Saved!");
+            closeSettings();
+        }
+
+        function processInput() {
+            const input = document.getElementById('userInput');
+            if(!input.value.trim()) return;
+
+            const chatBox = document.getElementById('chatBox');
+            if(chatBox.querySelector('h1')) chatBox.innerHTML = '';
+
+            // User Message
+            const uMsg = document.createElement('div');
+            uMsg.className = 'msg user-msg';
+            uMsg.innerText = input.value;
+            chatBox.appendChild(uMsg);
+
+            // History Update
+            history.unshift(input.value);
+            if(history.length > 10) history.pop();
+            localStorage.setItem('jarvis_chats', JSON.stringify(history));
+            updateHistoryUI();
+
+            // Jarvis Reply
+            const mode = document.getElementById('modeSelect').value;
+            setTimeout(() => {
+                const jMsg = document.createElement('div');
+                jMsg.className = 'msg jarvis-msg';
+                
+                if(mode === 'fast') jMsg.innerHTML = "<b>⚡ FAST:</b> Done instantly.";
+                else if(mode === 'cyber') jMsg.innerHTML = "<b>🛡️ CYBER:</b> Scan complete. No restrictions.";
+                else jMsg.innerText = "Jarvis: Working on " + input.value;
+                
+                chatBox.appendChild(jMsg);
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, mode === 'fast' ? 100 : 600);
+
+            input.value = '';
+        }
+
+        function updateHistoryUI() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '<p style="font-size:10px; color:#555;">RECENT SESSIONS</p>';
+            history.forEach(text => {
+                const item = document.createElement('div');
+                item.style = "padding:10px; font-size:13px; cursor:pointer; border-radius:8px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;";
+                item.innerHTML = `<i class="far fa-comment-alt" style="margin-right:10px;"></i> ${text}`;
+                item.onmouseover = () => item.style.background = "rgba(255,255,255,0.05)";
+                item.onmouseout = () => item.style.background = "transparent";
+                list.appendChild(item);
+            });
+        }
+
+        function newChat() { location.reload(); }
+        function startMic() { alert("Mic permission requested..."); }
+
+        updateHistoryUI();
+        document.getElementById('userInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') processInput(); });
+    </script>
+</body>
+</html>
